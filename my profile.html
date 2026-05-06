@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>破損プロファイル.ris</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080808;
+            --surface: #0f0f0f;
+            --text: #c8c8c8;
+            --text-dim: #6b6b6b;
+            --red: #d42a2a;
+            --red-glow: #ff3333;
+            --cyan: #00e5ff;
+            --cyan-dim: #006678;
+            --green: #00ff41;
+            --magenta: #ff00e5;
+            --amber: #ffaa00;
+            --border-broken: #1a1a1a;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Space Mono', 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            overflow-x: hidden;
+            cursor: crosshair;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+            transition: background 0.6s ease, color 0.6s ease;
+        }
+        body.clean-mode {
+            background: #f4f4f4 !important; color: #333 !important; cursor: default !important;
+        }
+        body.clean-mode .scanlines, body.clean-mode .vignette, body.clean-mode #noise-canvas,
+        body.clean-mode .screen-flicker, body.clean-mode .login-modal, body.clean-mode .corrupt-overlay,
+        body.clean-mode .scramble-overlay, body.clean-mode .heartbeat-pulse,
+        body.clean-mode .audio-overlay { display: none !important; }
+        body.clean-mode .glitch-name::before, body.clean-mode .glitch-name::after { animation: none; opacity: 0; }
+        body.clean-mode .glitch-name { color: #222; text-shadow: none; animation: none; }
+        body.clean-mode .status-dot { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+        body.clean-mode .status-text { color: #555; animation: none; }
+        body.clean-mode .recovery-bar-inner { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+        body.clean-mode .recovery-percent { color: #4caf50; }
+        body.clean-mode .terminal-box { background: #eaeaea; border-color: #ccc; color: #333; box-shadow: none; }
+        body.clean-mode .terminal-box::before { opacity: 0; }
+        body.clean-mode .terminal-prompt { color: #333; }
+        body.clean-mode .terminal-cursor { background: #333; box-shadow: none; }
+        body.clean-mode .fragment-card { background: #fff; border: 1px solid #ddd; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        body.clean-mode .fragment-card::before { animation: none; border: none; }
+        body.clean-mode .glitch-overlay { opacity: 0 !important; }
+        body.clean-mode .fragment-label { color: #666; }
+        body.clean-mode .fragment-content { color: #444; }
+        body.clean-mode .social-link { background: #fff; border-color: #ccc; color: #333; }
+        body.clean-mode .download-link { border-color: #aaa; color: #444; background: #fff; }
+        body.clean-mode .copy-btn { border-color: #ccc; color: #555; }
+        body.clean-mode .recovery-label { color: #666; }
+        body.clean-mode .easter-egg-hint { display: none; }
+        body.clean-mode .social-link::after { display: none; }
+
+        .audio-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.88); z-index:30000;
+            display: flex; justify-content:center; align-items:center;
+            font-family: 'Share Tech Mono', monospace; cursor: pointer;
+        }
+        .audio-overlay.hidden { display: none; }
+        .audio-message {
+            text-align: center; color: var(--red-glow); font-size: 1.4rem;
+            letter-spacing: 0.2em; animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%{opacity:0.7;text-shadow:0 0 10px var(--red-glow);}
+            50%{opacity:1;text-shadow:0 0 25px var(--red-glow);}
+            100%{opacity:0.7;text-shadow:0 0 10px var(--red-glow);}
+        }
+
+        #noise-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:0.04;mix-blend-mode:overlay}
+        .scanlines{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9998;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);opacity:0.6}
+        .vignette{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9997;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.5) 70%,rgba(0,0,0,0.85) 100%)}
+        .screen-flicker{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10000;background:rgba(255,255,255,0);transition:background 0.03s ease-out}
+        .screen-flicker.active{background:rgba(255,255,255,0.05)}
+        .corrupt-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.93);color:#f00;display:none;justify-content:center;align-items:center;z-index:20000;font-family:'Share Tech Mono',monospace;pointer-events:none;backdrop-filter:blur(2px)}
+        .corrupt-overlay.active{display:flex}
+        .corrupt-content{text-align:center;line-height:1.6;text-shadow:0 0 10px red,0 0 20px rgba(255,0,0,0.6)}
+        .corrupt-content p{font-size:1.8rem;letter-spacing:0.2em;margin:0.3rem 0;animation:glitch-text 0.3s infinite alternate}
+        @keyframes glitch-text{0%{transform:translate(0,0);opacity:1}25%{transform:translate(2px,-1px);opacity:0.8}50%{transform:translate(-2px,1px);opacity:1}75%{transform:translate(-1px,-2px);opacity:0.9}100%{transform:translate(1px,1px);opacity:1}}
+        .scramble-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:19000;display:none;justify-content:center;align-items:center;font-family:'Share Tech Mono',monospace;color:#0f0;font-size:1.2rem;pointer-events:none;opacity:0.95}
+        .scramble-overlay.active{display:flex}
+        .scramble-text{white-space:pre-wrap;text-align:center;line-height:1.4;word-break:break-all}
+        .login-modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:none;justify-content:center;align-items:center;z-index:25000;backdrop-filter:blur(4px)}
+        .login-modal.active{display:flex}
+        .login-box{background:#0a0a0a;border:2px solid var(--red-glow);padding:2rem;max-width:320px;width:85%;text-align:center;box-shadow:0 0 30px rgba(255,0,0,0.4);animation:login-jitter 0.2s ease}
+        @keyframes login-jitter{0%{transform:translate(0,0)}25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,1px)}75%{transform:translate(2px,2px)}100%{transform:translate(0,0)}}
+        .login-title{font-family:'Share Tech Mono',monospace;font-size:1.4rem;color:var(--red-glow);letter-spacing:0.15em;margin-bottom:1rem;text-transform:uppercase}
+        .login-input{width:100%;background:#111;border:1px solid #333;padding:0.6rem;color:#fff;font-family:'Share Tech Mono',monospace;margin-bottom:0.8rem;outline:none;letter-spacing:0.1em}
+        .login-input:focus{border-color:var(--red-glow);box-shadow:0 0 8px rgba(255,0,0,0.5)}
+        .login-btn{background:transparent;border:1px solid var(--red-glow);color:var(--red-glow);padding:0.5rem 1.8rem;font-family:'Share Tech Mono',monospace;cursor:pointer;letter-spacing:0.15em;transition:0.2s;text-transform:uppercase}
+        .login-btn:hover{background:var(--red-glow);color:#000;box-shadow:0 0 15px var(--red-glow)}
+        .login-error{color:var(--red-glow);font-size:0.75rem;margin-top:0.8rem;display:none;letter-spacing:0.1em}
+        .login-error.active{display:block;animation:glitch-text 0.2s infinite}
+
+        .main-container{position:relative;z-index:1;width:90%;max-width:620px;padding:2rem 1.5rem;display:flex;flex-direction:column;gap:1.6rem;animation:container-drift 8s ease-in-out infinite}
+        @keyframes container-drift{0%,100%{transform:translate(0,0)}15%{transform:translate(1px,-1px)}30%{transform:translate(-1px,0.5px)}50%{transform:translate(0.5px,1px)}70%{transform:translate(-0.5px,-0.5px)}85%{transform:translate(0,1px)}}
+        .glitch-name{font-family:'Share Tech Mono','Space Mono',monospace;font-size:clamp(2rem,5vw,3.2rem);font-weight:700;letter-spacing:0.08em;color:#e0e0e0;position:relative;display:inline-block;text-transform:lowercase;animation:name-flicker 5s infinite;line-height:1.2}
+        .glitch-name::before,.glitch-name::after{content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;opacity:0.7}
+        .glitch-name::before{color:var(--cyan);z-index:-1;animation:glitch-shift-1 1.8s infinite ease-in-out alternate;clip-path:polygon(0 20%,100% 20%,100% 35%,0 35%)}
+        .glitch-name::after{color:var(--red-glow);z-index:-2;animation:glitch-shift-2 2.1s infinite ease-in-out alternate;clip-path:polygon(0 60%,100% 55%,100% 75%,0 80%)}
+        @keyframes glitch-shift-1{0%,100%{transform:translate(0,0)}20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,-2px)}80%{transform:translate(1px,3px)}}
+        @keyframes glitch-shift-2{0%,100%{transform:translate(0,0)}25%{transform:translate(3px,-2px)}50%{transform:translate(-2px,1px)}75%{transform:translate(4px,2px)}}
+        @keyframes name-flicker{0%,19%,21%,23%,25%,54%,56%,100%{opacity:1}20%,24%,55%{opacity:0.3}}
+        .status-line{display:flex;align-items:center;justify-content:center;gap:0.6rem;font-size:0.75rem;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;flex-wrap:wrap}
+        .status-dot{width:8px;height:8px;border-radius:50%;background:var(--red-glow);animation:dot-pulse 1.2s infinite;box-shadow:0 0 10px var(--red-glow),0 0 25px rgba(255,51,51,0.5); cursor:pointer;}
+        @keyframes dot-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.3;transform:scale(1.8)}}
+        .status-text{animation:status-glitch 4s infinite}
+        @keyframes status-glitch{0%,98%,100%{opacity:1;letter-spacing:0.15em}98.5%{opacity:0;letter-spacing:0.5em}}
+        .fragments-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem}
+        @media(max-width:500px){.fragments-grid{grid-template-columns:1fr}.main-container{padding:1.2rem 0.8rem;gap:1rem}}
+        .fragment-card{background:var(--surface);border:1px solid var(--border-broken);padding:1rem 1.1rem;position:relative;cursor:pointer;transition:all 0.25s ease;overflow:hidden;min-height:80px;display:flex;align-items:center;justify-content:center;text-align:center;clip-path:inset(0 0 0 0);box-shadow:inset 0 0 30px rgba(0,0,0,0.5)}
+        .fragment-card::before{content:'';position:absolute;top:-2px;left:-2px;right:-2px;bottom:-2px;border:1px solid transparent;z-index:-1;animation:border-corrupt 3s infinite;pointer-events:none}
+        @keyframes border-corrupt{0%,100%{border-color:transparent;box-shadow:none}15%{border-color:var(--red-glow);box-shadow:0 0 8px rgba(255,51,51,0.3)}16%,30%{border-color:transparent;box-shadow:none}55%{border-color:var(--cyan);box-shadow:0 0 8px rgba(0,229,255,0.3)}56%,70%{border-color:transparent;box-shadow:none}85%{border-color:var(--magenta);box-shadow:0 0 8px rgba(255,0,229,0.3)}86%,99%{border-color:transparent;box-shadow:none}}
+        .fragment-card:hover{border-color:#444;box-shadow:0 0 20px rgba(255,255,255,0.04);transform:translateY(-2px)}
+        .fragment-card:active{transform:scale(0.97);transition:transform 0.08s ease}
+        .glitch-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.7) 0px,rgba(0,0,0,0.7) 2px,rgba(255,0,0,0.15) 2px,rgba(0,255,255,0.1) 3px,rgba(0,0,0,0.7) 3px,rgba(0,0,0,0.7) 5px);z-index:5;pointer-events:none;transition:opacity 0.4s ease;opacity:1;display:flex;align-items:center;justify-content:center;font-size:0.7rem;letter-spacing:0.2em;color:var(--red-glow);text-shadow:0 0 8px var(--red-glow)}
+        .fragment-card.revealed .glitch-overlay{opacity:0}
+        .fragment-content{position:relative;z-index:1;font-size:0.85rem;line-height:1.5;color:#aaa;transition:color 0.4s ease;word-break:break-word}
+        .fragment-card.revealed .fragment-content{color:#d5d5d5}
+        .fragment-label{font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-dim);margin-bottom:0.3rem;display:block}
+        .fragment-card.revealed .fragment-label{color:var(--cyan-dim)}
+        .fragment-card.full-width{grid-column:1/-1;min-height:60px}
+
+        .terminal-box{background:#050505;border:1px solid #1a1a1a;padding:1rem 1.2rem;font-family:'Share Tech Mono','Courier New',monospace;font-size:0.78rem;color:var(--green);position:relative;overflow:hidden;min-height:55px;box-shadow:inset 0 0 40px rgba(0,0,0,0.8);letter-spacing:0.04em}
+        .terminal-box::before{content:'';position:absolute;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 1px,rgba(0,255,65,0.015) 1px,rgba(0,255,65,0.015) 2px);pointer-events:none;z-index:2}
+        .terminal-prompt{color:var(--green);opacity:0.8;margin-right:0.4rem}
+        .terminal-cursor{display:inline-block;width:8px;height:14px;background:var(--green);animation:cursor-blink 0.7s infinite;vertical-align:middle;margin-left:2px;box-shadow:0 0 6px var(--green)}
+        @keyframes cursor-blink{0%,100%{opacity:1}50%{opacity:0}}
+        .terminal-output{display:inline;line-height:1.6}
+
+        .social-links-row{display:flex;flex-wrap:wrap;gap:0.6rem;justify-content:center;align-items:center}
+        .social-link{background:var(--surface);border:1px solid #1f1f1f;color:#999;padding:0.5rem 1rem;font-family:'Share Tech Mono','Space Mono',monospace;font-size:0.7rem;letter-spacing:0.1em;text-decoration:none;cursor:pointer;transition:all 0.2s ease;position:relative;overflow:hidden;text-transform:uppercase}
+        .social-link:hover{border-color:#555;color:#ddd;box-shadow:0 0 15px rgba(255,255,255,0.05);animation:link-jitter 0.3s ease}
+        @keyframes link-jitter{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(-1px,-2px)}}
+        .social-link::after{content:'';position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--red-glow);transform:scaleX(0);transition:transform 0.3s ease;transform-origin:left}
+        .social-link:hover::after{transform:scaleX(1)}
+
+        .recovery-bar-outer{width:100%;height:3px;background:#1a1a1a;position:relative;overflow:hidden;border-radius:1px}
+        .recovery-bar-inner{height:100%;background:var(--cyan);transition:width 0.5s ease;box-shadow:0 0 10px var(--cyan),0 0 20px rgba(0,229,255,0.4);position:relative}
+        .recovery-bar-inner::after{content:'';position:absolute;right:0;top:0;width:20px;height:100%;background:#fff;opacity:0.6;animation:bar-glint 1.5s infinite}
+        @keyframes bar-glint{0%,100%{opacity:0.3}50%{opacity:0.9}}
+        .recovery-label{font-size:0.6rem;letter-spacing:0.2em;color:var(--text-dim);text-align:center;margin-bottom:0.3rem;text-transform:uppercase}
+        .recovery-percent{font-size:0.65rem;letter-spacing:0.15em;color:var(--cyan);text-align:right;margin-top:0.2rem}
+
+        .screen-shake{animation:shake 0.15s ease-out}
+        @keyframes shake{0%,100%{transform:translate(0,0)}10%{transform:translate(-4px,2px)}20%{transform:translate(5px,-3px)}30%{transform:translate(-3px,-1px)}40%{transform:translate(2px,4px)}50%{transform:translate(-5px,1px)}60%{transform:translate(3px,-2px)}70%{transform:translate(-1px,3px)}80%{transform:translate(4px,1px)}90%{transform:translate(-2px,-3px)}}
+        .easter-egg-hint{position:fixed;bottom:15px;right:20px;font-size:0.55rem;color:rgba(255,255,255,0.06);letter-spacing:0.3em;pointer-events:none;z-index:1;animation:fade-hint 8s infinite}
+        @keyframes fade-hint{0%,100%{opacity:0.04}50%{opacity:0.12}}
+
+        .copy-btn{background:transparent;border:1px solid #333;color:#aaa;padding:0.2rem 0.6rem;font-family:'Share Tech Mono',monospace;font-size:0.6rem;cursor:pointer;transition:0.2s;letter-spacing:0.1em;margin-left:0.3rem}
+        .copy-btn:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 8px rgba(0,229,255,0.3)}
+        .copy-msg{font-size:0.6rem;color:var(--cyan);margin-left:0.5rem;opacity:0;transition:opacity 0.2s}
+        .copy-msg.show{opacity:1}
+
+        .download-link{font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--amber);border:1px dashed #444;padding:0.4rem 0.8rem;text-decoration:none;letter-spacing:0.1em;transition:0.2s;display:inline-block}
+        .download-link:hover{border-color:var(--amber);box-shadow:0 0 15px rgba(255,170,0,0.4);color:#fff}
+
+        .heartbeat-pulse{position:fixed;top:50%;left:50%;width:10px;height:10px;background:rgba(255,0,0,0.3);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0;display:none;animation:heartbeat 2s infinite}
+        @keyframes heartbeat{0%{box-shadow:0 0 0 0 rgba(255,0,0,0.4)}50%{box-shadow:0 0 0 30px rgba(255,0,0,0)}100%{box-shadow:0 0 0 0 rgba(255,0,0,0.4)}}
+        .secret-message{position:fixed;top:20px;left:20px;color:rgba(255,0,0,0.12);font-family:'Share Tech Mono',monospace;font-size:0.7rem;z-index:1;pointer-events:none}
+    </style>
+</head>
+<body>
+    <div class="audio-overlay" id="audioOverlay">
+        <div class="audio-message" id="audioMsg">🔊 クリックで入室 (Click to enter)</div>
+    </div>
+
+    <canvas id="noise-canvas"></canvas>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <div class="screen-flicker" id="screenFlicker"></div>
+    <div class="heartbeat-pulse" id="heartbeatPulse"></div>
+    <div class="secret-message" id="secretMessage"></div>
+
+    <div class="scramble-overlay" id="scrambleOverlay"><pre class="scramble-text" id="scrambleText"></pre></div>
+    <div class="corrupt-overlay" id="corruptOverlay"><div class="corrupt-content" id="corruptText"></div></div>
+    <div class="login-modal" id="loginModal">
+        <div class="login-box">
+            <div class="login-title" id="loginTitle">🔒 認証が必要</div>
+            <input type="password" class="login-input" id="loginInput" placeholder="パスワードを入力">
+            <button class="login-btn" id="loginBtn">アクセス</button>
+            <div class="login-error" id="loginError">アクセス拒否 - トレースログ</div>
+        </div>
+    </div>
+
+    <div class="main-container" id="mainContainer">
+        <div class="glitch-name-wrapper"><div class="glitch-name" data-text="riasdesuyo">riasdesuyo</div></div>
+        <div class="status-line">
+            <span class="status-dot" id="statusDot" title="クリックで言語切替 / Click to toggle language"></span>
+            <span class="status-text" id="statusText">シグナル: 不安定 • データ破損</span>
+        </div>
+        <div>
+            <div class="recovery-label" id="recoveryLabel">📡 データ整合性</div>
+            <div class="recovery-bar-outer"><div class="recovery-bar-inner" id="recoveryBar" style="width:15%;"></div></div>
+            <div class="recovery-percent" id="recoveryPercent">15% — 断片化</div>
+        </div>
+        <div class="fragments-grid">
+            <div class="fragment-card" data-fragment="about"><div class="glitch-overlay">[ 破損ブロック ]</div><div class="fragment-content" id="frag-about"></div></div>
+            <div class="fragment-card" data-fragment="hobbies"><div class="glitch-overlay">[ データ読み取り不可 ]</div><div class="fragment-content" id="frag-hobbies"></div></div>
+            <div class="fragment-card" data-fragment="currently"><div class="glitch-overlay">[ アクセス拒否 ]</div><div class="fragment-content" id="frag-currently"></div></div>
+            <div class="fragment-card" data-fragment="funfact"><div class="glitch-overlay">[ 暗号化 ]</div><div class="fragment-content" id="frag-funfact"></div></div>
+            <div class="fragment-card full-width" data-fragment="contact"><div class="glitch-overlay">[ 通信途絶 ]</div><div class="fragment-content" id="frag-contact"></div></div>
+        </div>
+        <div class="terminal-box" id="terminalBox"><span class="terminal-prompt">root@profile:~$</span><span class="terminal-output" id="terminalOutput"></span><span class="terminal-cursor"></span></div>
+        <div class="social-links-row">
+            <a href="https://twitch.tv/riasdesuyo" class="social-link" target="_blank" id="twitchLink">[ ツイッチ ]</a>
+            <a href="#" class="download-link" id="downloadBrain">[ 脳をダウンロード ]</a>
+        </div>
+    </div>
+    <div class="easter-egg-hint" id="easterHint">クリックし続けて... 断片は覚えている...</div>
+
+    <audio id="ambientAudio" loop src="ambient.mp3"></audio>
+    <audio id="whisperAudio" src="whisper.mp3"></audio>
+
+    <script>
+        (function() {
+            // ── GLOBAL STATE ──
+            const fragmentCards = document.querySelectorAll('.fragment-card');
+            const totalFragments = fragmentCards.length;
+            let revealedFragments = new Set();
+            let cleanTriggered = false;
+
+            // ── LANGUAGE DATA ──
+            const L = {
+                jp: {
+                    status: 'シグナル: 不安定 • データ破損',
+                    recoveryLabel: '📡 データ整合性',
+                    recoveryMsgs: ['15% — 断片化','20% — 最小限の回復','40% — 部分的な信号','60% — データ安定化中','80% — ほぼ一貫性','100% — 完全回復'],
+                    terminalLines: ['回復可能なデータ断片をスキャン中...','警告: セクター破損 0x7F3A','異常信号を検出。','エラー 0xC0FFEE','プロフィールは覚えている...'],
+                    fragmentLabels: {about:'📋 アバウト.exe', hobbies:'🎧 趣味.sys', currently:'🔧 現在.run', funfact:'💾 豆知識.dat', contact:'📡 連絡先.bin'},
+                    fragmentContents: {
+                        about: 'エーペックスレジェンズ中毒、オクタンメイン🏃💨。スピードこそ人生、アミーゴ！アリーナで刺激してない時は、奇妙なウェブサイトを作ったり、境界空間を探索してる。20歳 • 男性 • バイセクシャル 💜💙',
+                        hobbies: '🎵 音楽を聴く (ローファイ、フォンク、ダークアンビエント、メタル) — テンションを保つビートなら何でも。<br>📚 読書 (サイバーパンク小説、心理ホラー、漫画) — 現実を歪める物語。',
+                        currently: '次のエーペックストーナメントに向けて仲間と猛トレーニング中。そして自分だけの不気味なウェブサイトを構築中（まさにこれ）。深夜、カフェイン、オクタンの刺激。',
+                        funfact: 'ハイリスクプレイが生き甲斐だからオクタンを使う。崖から刺激してモザンビークで1対3をクラッチしたことがある。1998年のフロッピーディスクをコースターにしてる — 時々カチッと鳴く。',
+                        contact: 'Discord: <strong>riasdesuyo</strong> <button class="copy-btn" id="copyDiscordBtn">コピー</button><span class="copy-msg" id="copyMsg">✔ コピーしました</span><br>Twitch: <strong>/riasdesuyo</strong>'
+                    },
+                    overlays: {about:'[ 破損ブロック ]', hobbies:'[ データ読み取り不可 ]', currently:'[ アクセス拒否 ]', funfact:'[ 暗号化 ]', contact:'[ 通信途絶 ]'},
+                    terminalLog: {about:'断片 [アバウト.exe] 回復。', hobbies:'断片 [趣味.sys] 解読', currently:'断片 [現在.run]', funfact:'断片 [豆知識.dat]', contact:'断片 [連絡先.bin]'},
+                    cleanRecovery: '回復成功。システム正常。',
+                    corruptReturn: '<p>回復プロセス失敗</p><p>0xC0000221</p><p style="font-size:1.2rem;">CORRUPTION_RETURNING</p><p class="small-text">データの腐敗が再開されました...</p>',
+                    easterHint: 'クリックし続けて... 断片は覚えている...',
+                    secretMsg: '👁️ 現実は薄い膜だ',
+                    loginTitle: '🔒 認証が必要',
+                    loginPlaceholder: 'パスワードを入力',
+                    loginBtn: 'アクセス',
+                    loginError: 'アクセス拒否 - トレースログ',
+                    downloadText: '脳をダウンロード',
+                    twitchText: 'ツイッチ',
+                    copyConfirm: '✔ コピーしました'
+                },
+                en: {
+                    status: 'SIGNAL: UNSTABLE • DATA CORRUPTED',
+                    recoveryLabel: '📡 Data Integrity',
+                    recoveryMsgs: ['15% — Fragmented','20% — Minimal Recovery','40% — Partial Signal','60% — Data Stabilizing','80% — Nearly Coherent','100% — Full Recovery'],
+                    terminalLines: ['Scanning for recoverable data fragments...','WARNING: Sector corruption 0x7F3A','Anomalous signal detected.','ERROR 0xC0FFEE','The profile remembers...'],
+                    fragmentLabels: {about:'📋 ABOUT.exe', hobbies:'🎧 HOBBIES.sys', currently:'🔧 CURRENTLY.run', funfact:'💾 FUNFACT.dat', contact:'📡 CONTACT.bin'},
+                    fragmentContents: {
+                        about: 'Apex Legends addict, Octane main 🏃💨. Speed is life, amigo! When not stimming in the arena, I build weird websites and explore liminal spaces. 20 • Male • Bisexual 💜💙',
+                        hobbies: '🎵 Listening to music (lofi, phonk, dark ambient, metal) — anything with a beat to keep me moving.<br>📚 Reading (cyberpunk novels, psychological horror, manga) — stories that distort reality.',
+                        currently: 'Training hard for the upcoming Apex tournament with my squad. Also building a custom spooky web experience (you’re looking at it). Late nights, caffeine, Octane\'s stim.',
+                        funfact: 'I main Octane because high-risk plays keep me alive. Once clutched a 1v3 with a Mozambique after stimming off a cliff. I use a 1998 floppy disk as a coaster — it clicks sometimes.',
+                        contact: 'Discord: <strong>riasdesuyo</strong> <button class="copy-btn" id="copyDiscordBtn">Copy</button><span class="copy-msg" id="copyMsg">✔ Copied</span><br>Twitch: <strong>/riasdesuyo</strong>'
+                    },
+                    overlays: {about:'[ CORRUPTED BLOCK ]', hobbies:'[ DATA UNREADABLE ]', currently:'[ ACCESS DENIED ]', funfact:'[ ENCRYPTED ]', contact:'[ TRANSMISSION LOST ]'},
+                    terminalLog: {about:'Fragment [ABOUT.exe] recovered.', hobbies:'Fragment [HOBBIES.sys] decoded', currently:'Fragment [CURRENTLY.run]', funfact:'Fragment [FUNFACT.dat]', contact:'Fragment [CONTACT.bin]'},
+                    cleanRecovery: 'Recovery successful. System normal.',
+                    corruptReturn: '<p>RECOVERY PROCESS FAILED</p><p>0xC0000221</p><p style="font-size:1.2rem;">CORRUPTION RETURNING</p><p class="small-text">Data decay resumed...</p>',
+                    easterHint: 'keep clicking... the fragments remember...',
+                    secretMsg: '👁️ Reality is a thin membrane',
+                    loginTitle: '🔒 AUTHENTICATION REQUIRED',
+                    loginPlaceholder: 'Enter password',
+                    loginBtn: 'ACCESS',
+                    loginError: 'ACCESS DENIED - TRACE LOGGED',
+                    downloadText: 'DOWNLOAD BRAIN',
+                    twitchText: 'TWITCH',
+                    copyConfirm: '✔ Copied'
+                }
+            };
+
+            let currentLang = 'jp';
+            let langTimer = null;
+
+            function updateRecoveryText() {
+                const t = L[currentLang];
+                const cnt = revealedFragments.size;
+                const pct = Math.round((cnt / totalFragments) * 100);
+                const idx = pct < 20 ? 0 : pct < 40 ? 1 : pct < 60 ? 2 : pct < 80 ? 3 : pct < 100 ? 4 : 5;
+                if (document.getElementById('recoveryPercent')) {
+                    document.getElementById('recoveryPercent').textContent = t.recoveryMsgs[idx];
+                }
+            }
+
+            function applyLanguage() {
+                const t = L[currentLang];
+                document.getElementById('statusText').textContent = t.status;
+                document.getElementById('recoveryLabel').textContent = t.recoveryLabel;
+                updateRecoveryText();
+                document.querySelectorAll('.fragment-card').forEach(card => {
+                    const frag = card.dataset.fragment;
+                    const overlay = card.querySelector('.glitch-overlay');
+                    if (overlay) overlay.textContent = t.overlays[frag];
+                    const content = document.getElementById('frag-'+frag);
+                    if (content) content.innerHTML = `<span class="fragment-label">${t.fragmentLabels[frag]}</span><br>${t.fragmentContents[frag]}`;
+                });
+                document.getElementById('easterHint').textContent = t.easterHint;
+                if (document.getElementById('secretMessage').textContent !== '') {
+                    document.getElementById('secretMessage').textContent = t.secretMsg;
+                }
+                document.getElementById('loginTitle').textContent = t.loginTitle;
+                document.getElementById('loginInput').placeholder = t.loginPlaceholder;
+                document.getElementById('loginBtn').textContent = t.loginBtn;
+                document.getElementById('loginError').textContent = t.loginError;
+                document.getElementById('downloadBrain').textContent = '[ ' + t.downloadText + ' ]';
+                document.getElementById('twitchLink').textContent = '[ ' + t.twitchText + ' ]';
+                const copyConfirm = document.getElementById('copyMsg');
+                if (copyConfirm) copyConfirm.textContent = t.copyConfirm;
+            }
+
+            function switchLanguage() {
+                currentLang = (currentLang === 'jp') ? 'en' : 'jp';
+                applyLanguage();
+                // restart terminal
+                tTyping = false;
+                terminalOutput.textContent = '';
+                setTimeout(typeTerminal, 200);
+                clearTimeout(langTimer);
+                // next auto switch in 1-3 minutes (60-180 seconds)
+                langTimer = setTimeout(switchLanguage, 60000 + Math.random() * 120000);
+            }
+
+            // initial application + quick first switch after 30 seconds
+            applyLanguage();
+            langTimer = setTimeout(switchLanguage, 30000); // first switch after 30 sec
+
+            // manual toggle by clicking the status dot
+            document.getElementById('statusDot').addEventListener('click', function(e) {
+                e.stopPropagation(); // prevent triggering other click handlers
+                switchLanguage();
+            });
+
+            // ── AUDIO OVERLAY ──
+            const audioOverlay = document.getElementById('audioOverlay');
+            const ambient = document.getElementById('ambientAudio');
+            const whisper = document.getElementById('whisperAudio');
+            let audioUnlocked = false;
+
+            function hideOverlayAndStartAudio() {
+                if (audioUnlocked) return;
+                audioUnlocked = true;
+                audioOverlay.classList.add('hidden');
+                ambient.volume = 0.5;
+                ambient.play().then(() => {
+                    document.getElementById('heartbeatPulse').style.display = 'block';
+                }).catch(() => {});
+                startWhisperSchedule();
+            }
+
+            audioOverlay.addEventListener('click', hideOverlayAndStartAudio);
+            audioOverlay.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                hideOverlayAndStartAudio();
+            });
+
+            // ── WHISPER ──
+            let whisperTimer = null;
+            function startWhisperSchedule() {
+                if (whisperTimer) return;
+                whisperTimer = setInterval(() => {
+                    if (document.body.classList.contains('clean-mode')) return;
+                    whisper.volume = 0.15;
+                    whisper.currentTime = 0;
+                    whisper.play().catch(() => {});
+                    setTimeout(() => { whisper.pause(); whisper.currentTime = 0; }, 2000 + Math.random() * 3000);
+                }, 12000 + Math.random() * 20000);
+            }
+            function stopWhisperSchedule() {
+                clearInterval(whisperTimer);
+                whisperTimer = null;
+                whisper.pause();
+            }
+
+            // ── GLITCH NOISE ──
+            let audioCtx = null;
+            function playNoise() {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const sr = audioCtx.sampleRate, dur = 0.15, len = sr * dur;
+                const buf = audioCtx.createBuffer(1, len, sr);
+                const dat = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) dat[i] = (Math.random() * 2 - 1) * 0.08;
+                const src = audioCtx.createBufferSource(); src.buffer = buf;
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.6, 0); g.gain.exponentialRampToValueAtTime(0.001, dur);
+                src.connect(g).connect(audioCtx.destination); src.start();
+            }
+
+            // ── NOISE CANVAS ──
+            const nCvs = document.getElementById('noise-canvas'), nCtx = nCvs.getContext('2d');
+            function resizeNoise() { nCvs.width = innerWidth; nCvs.height = innerHeight; }
+            function drawNoise() {
+                const w = nCvs.width, h = nCvs.height, img = nCtx.createImageData(w, h);
+                for (let i = 0; i < img.data.length; i += 4) {
+                    const v = Math.random() < 0.15 ? Math.floor(Math.random() * 80) : 0;
+                    img.data[i] = v; img.data[i+1] = v; img.data[i+2] = v;
+                    img.data[i+3] = Math.random() < 0.08 ? Math.floor(Math.random() * 40) : 0;
+                }
+                nCtx.putImageData(img, 0, 0);
+            }
+            resizeNoise(); drawNoise();
+            setInterval(drawNoise, innerWidth < 600 ? 250 : 100);
+            window.addEventListener('resize', resizeNoise);
+
+            // ── RECOVERY ──
+            const recoveryBar = document.getElementById('recoveryBar');
+            const recoveryPercent = document.getElementById('recoveryPercent');
+
+            function updateRecovery() {
+                updateRecoveryText();
+                const cnt = revealedFragments.size;
+                const pct = Math.round((cnt / totalFragments) * 100);
+                recoveryBar.style.width = pct + '%';
+                recoveryBar.style.background = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--cyan)';
+                if (pct >= 100 && !cleanTriggered) {
+                    cleanTriggered = true;
+                    setTimeout(triggerCleanThenFail, 800);
+                }
+            }
+
+            function triggerCleanThenFail() {
+                document.body.classList.add('clean-mode');
+                ambient.pause(); ambient.currentTime = 0;
+                stopWhisperSchedule();
+                document.getElementById('heartbeatPulse').style.display = 'none';
+                terminalOutput.textContent = L[currentLang].cleanRecovery;
+                setTimeout(() => {
+                    document.body.classList.remove('clean-mode');
+                    ambient.play().catch(() => {});
+                    document.getElementById('heartbeatPulse').style.display = 'block';
+                    startWhisperSchedule();
+                    document.getElementById('corruptText').innerHTML = L[currentLang].corruptReturn;
+                    document.getElementById('corruptOverlay').classList.add('active');
+                    playNoise();
+                    triggerScreenShake(2);
+                    setTimeout(() => {
+                        document.getElementById('corruptOverlay').classList.remove('active');
+                        recoveryBar.style.width = '20%';
+                        recoveryPercent.textContent = L[currentLang].recoveryMsgs[1];
+                        recoveryBar.style.background = 'var(--red-glow)';
+                        setTimeout(() => {
+                            fragmentCards.forEach(c => {
+                                c.classList.remove('revealed');
+                                revealedFragments.delete(c.dataset.fragment);
+                            });
+                            updateRecovery();
+                            cleanTriggered = false;
+                        }, 20000);
+                    }, 2000);
+                }, 5000);
+            }
+
+            fragmentCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    if (!audioUnlocked) hideOverlayAndStartAudio();
+                    playNoise();
+                    const frag = card.dataset.fragment;
+                    if (!revealedFragments.has(frag)) {
+                        revealedFragments.add(frag);
+                        card.classList.add('revealed');
+                        updateRecovery();
+                        terminalLog(frag);
+                    }
+                });
+            });
+
+            // ── TERMINAL ──
+            const terminalOutput = document.getElementById('terminalOutput');
+            let tIdx = 0, tChar = 0, tTyping = false;
+            function typeTerminal() {
+                if (tTyping || document.body.classList.contains('clean-mode')) return;
+                const lines = L[currentLang].terminalLines;
+                tTyping = true;
+                const msg = lines[tIdx];
+                tIdx = (tIdx + 1) % lines.length;
+                tChar = 0; terminalOutput.textContent = '';
+                function type() {
+                    if (tChar < msg.length) {
+                        terminalOutput.textContent += msg[tChar];
+                        tChar++;
+                        setTimeout(type, 20 + Math.random() * 40);
+                    } else {
+                        tTyping = false;
+                        setTimeout(typeTerminal, 2500 + Math.random() * 3000);
+                    }
+                }
+                type();
+            }
+            function terminalLog(id) {
+                terminalOutput.textContent = L[currentLang].terminalLog[id] || '';
+                tTyping = false;
+                clearTimeout(window._tResume);
+                window._tResume = setTimeout(() => { if (!document.body.classList.contains('clean-mode')) typeTerminal(); }, 3000);
+            }
+            setTimeout(typeTerminal, 1500);
+
+            // ── VISUAL GLITCHES ──
+            const flicker = document.getElementById('screenFlicker');
+            setInterval(() => {
+                if (document.body.classList.contains('clean-mode')) return;
+                flicker.classList.add('active');
+                setTimeout(() => flicker.classList.remove('active'), 30 + Math.random() * 60);
+            }, 3000 + Math.random() * 12000);
+
+            function triggerScreenShake(i=1) {
+                document.getElementById('mainContainer').classList.add('screen-shake');
+                setTimeout(() => document.getElementById('mainContainer').classList.remove('screen-shake'), 100 + i * 80);
+            }
+            setInterval(() => {
+                if (!document.body.classList.contains('clean-mode') && Math.random() < 0.4) triggerScreenShake();
+            }, 8000 + Math.random() * 25000);
+
+            setInterval(() => {
+                if (document.body.classList.contains('clean-mode')) return;
+                const msgs = [{main:'致命的エラー',code:'0xC000021A'},{main:'停止',code:'0x0000007B'},{main:'パニック',code:'MEMORY_MANAGEMENT'}];
+                const m = msgs[Math.floor(Math.random()*msgs.length)];
+                document.getElementById('corruptText').innerHTML = `<p>${m.main}</p><p>${m.code}</p>`;
+                document.getElementById('corruptOverlay').classList.add('active');
+                playNoise();
+                setTimeout(() => document.getElementById('corruptOverlay').classList.remove('active'), 1800);
+            }, 25000 + Math.random() * 40000);
+
+            setInterval(() => {
+                if (document.body.classList.contains('clean-mode')) return;
+                document.getElementById('scrambleText').textContent = Array.from({length:800},()=>String.fromCharCode(33+Math.random()*94)).join('');
+                document.getElementById('scrambleOverlay').classList.add('active');
+                setTimeout(() => document.getElementById('scrambleOverlay').classList.remove('active'), 200);
+            }, 35000 + Math.random() * 30000);
+
+            const loginModal = document.getElementById('loginModal');
+            setInterval(() => {
+                if (document.body.classList.contains('clean-mode') || loginModal.classList.contains('active')) return;
+                loginModal.classList.add('active');
+            }, 50000 + Math.random() * 70000);
+            document.getElementById('loginBtn').addEventListener('click', () => {
+                document.getElementById('loginError').classList.add('active');
+                playNoise();
+                setTimeout(() => { loginModal.classList.remove('active'); document.getElementById('loginError').classList.remove('active'); }, 2000);
+            });
+
+            // copy (delegated)
+            document.body.addEventListener('click', (e) => {
+                const btn = e.target.closest('#copyDiscordBtn');
+                if (!btn) return;
+                e.stopPropagation();
+                navigator.clipboard.writeText('riasdesuyo').then(() => {
+                    const msg = document.getElementById('copyMsg');
+                    if (msg) { msg.classList.add('show'); setTimeout(() => msg.classList.remove('show'), 1500); }
+                });
+            });
+
+            const downloadLink = document.getElementById('downloadBrain');
+            downloadLink.href = URL.createObjectURL(new Blob([
+                'あなたはこれを読むべきではありませんでした。\nこれは破損した記憶の断片です。\nバックルームの湿ったカーペットの匂いがまだ鼻に残っています。\n蛍光灯のハム音が絶え間なく続き、壁はわずかに湿っています。\n私は一人ではありません。何かが角を曲がったところで私を見ています。\n時々、自分のものではない呼吸が聞こえます。\nこのメッセージは読んだ後、自己削除されます。たぶん。\n—— riasdesuyo\n「出口はありません。ただもっと廊下があるだけです。」'
+            ], {type:'text/plain'}));
+
+            let clickCount = 0;
+            document.body.addEventListener('click', () => {
+                clickCount++;
+                if (clickCount === 15) document.getElementById('easterHint').textContent = currentLang==='jp' ? '...奴らは静電気越しに見ている...' : '...they are watching through the static...';
+                if (clickCount === 30) {
+                    document.getElementById('easterHint').textContent = currentLang==='jp' ? 'あなたは私を見つけた。' : 'you found me.';
+                    document.getElementById('secretMessage').textContent = L[currentLang].secretMsg;
+                }
+            });
+
+            console.log('%c🔴 起動 - riasdesuyo %c👁️','color:#f33','color:#666');
+            window.riasdesuyo = { help:()=>console.log('help/scream/reveal'), scream:()=>playNoise(), reveal:()=>console.log('📁 「出口はない」') };
+        })();
+    </script>
+</body>
+</html>
